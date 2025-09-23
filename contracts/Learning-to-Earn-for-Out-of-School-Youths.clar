@@ -6,6 +6,7 @@
 (define-constant ERR-NOT-ENOUGH-TOKENS (err u105))
 (define-constant ERR-SKILL-NOT-FOUND (err u106))
 (define-constant ERR-BADGE-ALREADY-EARNED (err u107))
+(define-constant ERR-INVALID-RATING (err u108))
 
 (define-data-var admin principal tx-sender)
 (define-data-var dao-treasury principal tx-sender)
@@ -63,6 +64,9 @@
     }
 )
 
+(define-map task-ratings {task-id: uint, user: principal} {rating: uint})
+(define-map task-rating-stats {task-id: uint} {total-rating: uint, rating-count: uint})
+
 (define-data-var certificate-counter uint u0)
 (define-data-var badge-counter uint u0)
 
@@ -112,6 +116,29 @@
             (try! (update-skill-progress tx-sender (get skill-category task)))
             (ok new-certificate-id)
         )
+   )
+   
+)
+
+(define-public (rate-task (task-id uint) (rating uint))
+    (let (
+        (user-progress-data (unwrap! (map-get? user-progress {user: tx-sender, task-id: task-id}) ERR-TASK-NOT-FOUND))
+        (existing-rating (map-get? task-ratings {task-id: task-id, user: tx-sender}))
+        (current-stats (default-to {total-rating: u0, rating-count: u0} (map-get? task-rating-stats {task-id: task-id})))
+    )
+        (asserts! (get completed user-progress-data) ERR-NOT-AUTHORIZED)
+        (asserts! (and (>= rating u1) (<= rating u5)) ERR-INVALID-RATING)
+        (if (is-some existing-rating)
+            (let ((old-rating (get rating (unwrap-panic existing-rating)))
+                  (new-total (+ (- (get total-rating current-stats) old-rating) rating)))
+                (map-set task-rating-stats {task-id: task-id} {total-rating: new-total, rating-count: (get rating-count current-stats)})
+            )
+            (let ((new-total (+ (get total-rating current-stats) rating))
+                  (new-count (+ (get rating-count current-stats) u1)))
+                (map-set task-rating-stats {task-id: task-id} {total-rating: new-total, rating-count: new-count})
+            )
+        )
+        (ok (map-set task-ratings {task-id: task-id, user: tx-sender} {rating: rating}))
     )
 )
 
@@ -183,6 +210,15 @@
 
 (define-read-only (get-user-progress (user principal) (task-id uint))
     (map-get? user-progress {user: user, task-id: task-id})
+)
+
+(define-read-only (get-task-average-rating (task-id uint))
+    (let ((stats (default-to {total-rating: u0, rating-count: u0} (map-get? task-rating-stats {task-id: task-id}))))
+        (if (is-eq (get rating-count stats) u0)
+            u0
+            (/ (get total-rating stats) (get rating-count stats))
+        )
+    )
 )
 
 (define-read-only (get-user-stats (user principal))
