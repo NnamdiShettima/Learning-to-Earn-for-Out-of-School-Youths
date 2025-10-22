@@ -9,6 +9,7 @@ A decentralized learning platform that rewards students with tokens and NFT cert
 - 📊 Progress tracking and reputation system
 - 🏛️ DAO governance structure
 - ⭐ Task rating system for community feedback
+- 👥 Referral system for community growth
 
 ## 🔧 Smart Contract Functions
 
@@ -26,6 +27,8 @@ A decentralized learning platform that rewards students with tokens and NFT cert
 - `get-user-stats`: View learner statistics
 - `rate-task`: Rate completed tasks (1-5 stars)
 - `get-task-average-rating`: View average task rating
+- `refer-user`: Refer new users to the platform
+- `claim-referral-bonus`: Claim rewards for successful referrals
 
 ## 🚀 Getting Started
 
@@ -48,6 +51,12 @@ A decentralized learning platform that rewards students with tokens and NFT cert
 
 ;; Get average rating
 (contract-call? .learning-to-earn get-task-average-rating u1)
+
+;; Refer a new user
+(contract-call? .learning-to-earn refer-user 'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM)
+
+;; Claim referral bonus after referee completes a task
+(contract-call? .learning-to-earn claim-referral-bonus 'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM)
 ```
 
 ## 🤝 Contributing

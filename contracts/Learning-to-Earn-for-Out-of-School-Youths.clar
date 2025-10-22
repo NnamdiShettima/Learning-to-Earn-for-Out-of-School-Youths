@@ -7,6 +7,7 @@
 (define-constant ERR-SKILL-NOT-FOUND (err u106))
 (define-constant ERR-BADGE-ALREADY-EARNED (err u107))
 (define-constant ERR-INVALID-RATING (err u108))
+(define-constant ERR-REFERRAL-EXISTS (err u109))
 
 (define-data-var admin principal tx-sender)
 (define-data-var dao-treasury principal tx-sender)
@@ -64,11 +65,20 @@
     }
 )
 
+(define-map referrals
+    { referrer: principal, referee: principal }
+    {
+        bonus-reward: uint,
+        claimed: bool
+    }
+)
+
 (define-map task-ratings {task-id: uint, user: principal} {rating: uint})
 (define-map task-rating-stats {task-id: uint} {total-rating: uint, rating-count: uint})
 
 (define-data-var certificate-counter uint u0)
 (define-data-var badge-counter uint u0)
+(define-data-var referral-bonus uint u50)
 
 (define-public (create-task (task-id uint) (title (string-utf8 100)) (description (string-utf8 500)) (reward uint) (required-score uint) (skill-category (string-utf8 50)))
     (begin
@@ -231,6 +241,40 @@
 
 (define-read-only (get-skill-badge (user principal) (skill (string-utf8 50)))
     (map-get? skill-badges {user: user, skill: skill})
+)
+
+(define-public (refer-user (referee principal))
+    (let (
+        (existing-referral (map-get? referrals {referrer: tx-sender, referee: referee}))
+    )
+        (asserts! (is-none existing-referral) ERR-REFERRAL-EXISTS)
+        (ok (map-set referrals
+            {referrer: tx-sender, referee: referee}
+            {
+                bonus-reward: (var-get referral-bonus),
+                claimed: false
+            }
+        ))
+    )
+)
+
+(define-public (claim-referral-bonus (referee principal))
+    (let (
+        (referral (unwrap! (map-get? referrals {referrer: tx-sender, referee: referee}) ERR-NOT-AUTHORIZED))
+        (referee-stats (unwrap! (map-get? user-stats referee) ERR-NOT-AUTHORIZED))
+    )
+        (asserts! (not (get claimed referral)) ERR-ALREADY-COMPLETED)
+        (asserts! (>= (get total-completed referee-stats) u1) ERR-NOT-AUTHORIZED)
+        (map-set referrals
+            {referrer: tx-sender, referee: referee}
+            {
+                bonus-reward: (get bonus-reward referral),
+                claimed: true
+            }
+        )
+        (update-user-stats tx-sender (get bonus-reward referral))
+        (ok true)
+    )
 )
 
 (define-public (set-admin (new-admin principal))
