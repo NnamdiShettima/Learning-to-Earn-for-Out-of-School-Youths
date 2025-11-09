@@ -29,6 +29,8 @@ A decentralized learning platform that rewards students with tokens and NFT cert
 - `get-task-average-rating`: View average task rating
 - `refer-user`: Refer new users to the platform
 - `claim-referral-bonus`: Claim rewards for successful referrals
+- `set-task-prerequisites`: Set prerequisite tasks for advanced learning paths
+- `get-task-prerequisites`: View prerequisite requirements for tasks
 
 ## 🚀 Getting Started
 
@@ -57,6 +59,12 @@ A decentralized learning platform that rewards students with tokens and NFT cert
 
 ;; Claim referral bonus after referee completes a task
 (contract-call? .learning-to-earn claim-referral-bonus 'ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM)
+
+;; Set prerequisites for a task
+(contract-call? .learning-to-earn set-task-prerequisites u2 (list u1))
+
+;; Get prerequisites for a task
+(contract-call? .learning-to-earn get-task-prerequisites u2)
 ```
 
 ## 🤝 Contributing
@@ -112,4 +120,35 @@ Key technical highlights:
 - Clean, simple implementation that integrates seamlessly with existing functionality
 
 This feature boosts community interaction and helps learners choose the most valuable tasks. 🚀 #blockchain #education #web3
+
+Git commit message for Task Prerequisites Feature:
+```
+feat: introduce task prerequisites for structured learning paths
+```
+
+PR Title for Task Prerequisites Feature:
+```
+Introduce Task Prerequisites System
+```
+
+PR Description for Task Prerequisites Feature:
+```
+This PR revolutionizes the learning experience by introducing a sophisticated task prerequisites system that enables structured, progressive learning journeys. 🌟
+
+Imagine learners building knowledge step-by-step, unlocking advanced challenges only after mastering foundational skills. This feature transforms our platform from simple task completion to a comprehensive educational ecosystem.
+
+Key innovations include:
+- **Prerequisite Mapping**: Administrators can now define up to 10 prerequisite tasks for any learning challenge
+- **Smart Validation**: The system automatically prevents task submission unless all prerequisites are completed
+- **Flexible Configuration**: Supports complex learning paths with multiple dependency layers
+- **Seamless Integration**: Works harmoniously with existing progress tracking and reward mechanisms
+
+Technical implementation highlights:
+- Efficient prerequisite storage using Clarity's list data structures
+- Optimized validation logic with minimal gas consumption
+- Clean, modular code that maintains contract simplicity
+- Comprehensive read-only access for frontend applications
+
+This enhancement creates a more engaging and effective learning environment, ensuring learners progress through content in a logical, skill-building sequence. Perfect for creating certification programs, skill trees, and progressive educational curricula. 📚🔗 #blockchain #education #web3 #learning-paths
+```
 

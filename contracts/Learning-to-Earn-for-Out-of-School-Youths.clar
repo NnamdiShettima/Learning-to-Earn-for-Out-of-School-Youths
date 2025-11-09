@@ -76,6 +76,8 @@
 (define-map task-ratings {task-id: uint, user: principal} {rating: uint})
 (define-map task-rating-stats {task-id: uint} {total-rating: uint, rating-count: uint})
 
+(define-map task-prerequisites {task-id: uint} {prerequisites: (list 10 uint)})
+
 (define-data-var certificate-counter uint u0)
 (define-data-var badge-counter uint u0)
 (define-data-var referral-bonus uint u50)
@@ -98,21 +100,31 @@
     )
 )
 
+(define-public (set-task-prerequisites (task-id uint) (prerequisites (list 10 uint)))
+    (begin
+        (asserts! (is-eq tx-sender (var-get admin)) ERR-NOT-AUTHORIZED)
+        (asserts! (is-some (map-get? tasks {task-id: task-id})) ERR-TASK-NOT-FOUND)
+        (ok (map-set task-prerequisites {task-id: task-id} {prerequisites: prerequisites}))
+    )
+)
+
 (define-public (submit-task-completion (task-id uint) (score uint))
     (let (
         (task (unwrap! (map-get? tasks {task-id: task-id}) ERR-TASK-NOT-FOUND))
-        (user-progress-data (default-to 
+        (user-progress-data (default-to
             {completed: false, score: u0, certificate-id: none}
             (map-get? user-progress {user: tx-sender, task-id: task-id})))
+        (prerequisites (default-to {prerequisites: (list)} (map-get? task-prerequisites {task-id: task-id})))
     )
         (asserts! (not (get completed user-progress-data)) ERR-ALREADY-COMPLETED)
         (asserts! (<= score u100) ERR-INVALID-SCORE)
         (asserts! (>= score (get required-score task)) ERR-INVALID-SCORE)
-        
+        (asserts! (check-prerequisites-met tx-sender (get prerequisites prerequisites)) ERR-NOT-AUTHORIZED)
+
         (let ((new-certificate-id (+ (var-get certificate-counter) u1)))
             (var-set certificate-counter new-certificate-id)
             (try! (nft-mint? learning-certificate new-certificate-id tx-sender))
-            
+
             (map-set user-progress
                 {user: tx-sender, task-id: task-id}
                 {
@@ -121,13 +133,13 @@
                     certificate-id: (some new-certificate-id)
                 }
             )
-            
+
             (update-user-stats tx-sender (get reward task))
             (try! (update-skill-progress tx-sender (get skill-category task)))
             (ok new-certificate-id)
         )
    )
-   
+
 )
 
 (define-public (rate-task (task-id uint) (rating uint))
@@ -183,13 +195,21 @@
                 badge-earned: (get badge-earned current-progress)
             }
         )
-        (if (and 
+        (if (and
                 (>= new-completed (var-get skill-badge-threshold))
                 (not (get badge-earned current-progress)))
             (mint-skill-badge user skill)
             (ok true)
         )
     )
+)
+
+(define-private (check-prerequisites-met (user principal) (prerequisites (list 10 uint)))
+    (is-eq (len (filter is-prerequisite-completed prerequisites)) (len prerequisites))
+)
+
+(define-private (is-prerequisite-completed (prereq-task-id uint))
+    (get completed (default-to {completed: false, score: u0, certificate-id: none} (map-get? user-progress {user: tx-sender, task-id: prereq-task-id})))
 )
 
 (define-private (mint-skill-badge (user principal) (skill (string-utf8 50)))
@@ -241,6 +261,10 @@
 
 (define-read-only (get-skill-badge (user principal) (skill (string-utf8 50)))
     (map-get? skill-badges {user: user, skill: skill})
+)
+
+(define-read-only (get-task-prerequisites (task-id uint))
+    (map-get? task-prerequisites {task-id: task-id})
 )
 
 (define-public (refer-user (referee principal))
